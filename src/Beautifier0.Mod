@@ -55,6 +55,16 @@ BEGIN
 	END
 END passComments;
 
+(* after a ' scanned as a character: the rest of the constant in single quotes, which Texts.Scan does not know (it
+	took a double quote in it for the start of a string and the rest of the line for that string) *)
+PROCEDURE passQuote (VAR s: Texts.Scanner); 
+	VAR ch: CHAR;
+BEGIN
+	ch := s.nextCh;
+	WHILE ~s.eot & (ch # "'") & (ch # LF) DO Texts.Read(s, ch) END;
+	s.nextCh := " "
+END passQuote;
+
 PROCEDURE passProcHead (VAR s: Texts.Scanner; bText: Texts.Text; VAR noProc: BOOLEAN; VAR procName: ARRAY OF CHAR); 
 	VAR ch: CHAR;
 BEGIN
@@ -147,7 +157,8 @@ BEGIN
 			END
 		ELSIF (s.class = Texts.Char) THEN
 			IF (s.c = "|") THEN RETURN IBK END;
-			IF (s.c = "(") & (s.nextCh = "*") THEN Texts.Scan(s); passComments(s) END
+			IF (s.c = "(") & (s.nextCh = "*") THEN Texts.Scan(s); passComments(s) END;
+			IF s.c = "'" THEN passQuote(s) END
 		END
 	END;
 	RETURN NK
@@ -261,6 +272,8 @@ BEGIN
 			pos := Texts.Pos(s);
 			IF cmtFnt # NIL THEN Texts.ChangeLooks(bText, oPos - 2, pos, {0}, cmtFnt, s.col, s.voff) END;
 			OpenScanner(s, bText, pos)
+		ELSIF (s.class = Texts.Char) & (s.c = "'") THEN
+			passQuote(s)
 		ELSIF (s.class = Texts.Char) & ((s.c = "=") OR (s.c = ":")) THEN
 			noExpLine := s.line;
 		ELSIF (s.class = Texts.Char) & (s.c = ";") THEN 
@@ -304,6 +317,7 @@ BEGIN
 			Texts.Scan(s);
 			passComments(s); Texts.Scan(s)
 		END;
+		IF (s.class = Texts.Char) & (s.c = "'") THEN passQuote(s) END;
 
 		IF (s.class = Texts.Name) THEN
 			(* --- delete semicolons *)
