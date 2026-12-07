@@ -287,10 +287,10 @@ BEGIN
 END ChangeFont;
 
 PROCEDURE RemSemicolons (bText: Texts.Text); 
-	VAR s: Texts.Scanner; lastSC, pos: LONGINT; eCount: INTEGER; err: BOOLEAN; procName: ARRAY 24 OF CHAR;
+	VAR s: Texts.Scanner; lastSC, pos: LONGINT; eCount: INTEGER; err, body: BOOLEAN; procName: ARRAY 24 OF CHAR;
 	i: INTEGER;
 BEGIN
-	lastSC := - 1; eCount := 0;
+	lastSC := - 1; eCount := 0; body := FALSE;
 	OpenScanner(s, bText, 0);
 	Texts.Scan(s);
 	WHILE ~s.eot DO
@@ -307,7 +307,7 @@ BEGIN
 
 		IF (s.class = Texts.Name) THEN
 			(* --- delete semicolons *)
-			IF (lastSC # - 1) & (eCount > 0) & ((s.s = "END") OR (s.s = "ELSE") OR (s.s = "ELSIF") OR (s.s = "UNTIL")) THEN
+			IF (lastSC # - 1) & ((eCount > 0) OR body) & ((s.s = "END") OR (s.s = "ELSE") OR (s.s = "ELSIF") OR (s.s = "UNTIL")) THEN
 				pos := Texts.Pos(s);
 				Texts.Delete(bText, lastSC - 1, lastSC);
 				OpenScanner(s, bText, pos - 1)
@@ -320,7 +320,9 @@ BEGIN
 			IF (s.s = "PROCEDURE") THEN
 				passProcHead(s, bText, err, procName);
 				IF ~err THEN INC(eCount) END
-			END
+			END;
+			IF (s.s = "BEGIN") & (eCount = 0) THEN body := TRUE END 	(* the statements of the module: its declarations
+				end with semicolons that must stay *)
 		END;
 		lastSC := - 1;
 		Texts.Scan(s)
