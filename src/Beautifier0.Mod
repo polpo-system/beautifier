@@ -401,6 +401,7 @@ PROCEDURE SpaceOperators (bText: Texts.Text);
 	VAR r: Texts.Reader; opFlags: SET; buffer: ARRAY 10 OF CHAR; ch: CHAR; pos: LONGINT;
 BEGIN
 	OpenReader(r, bText, 0);
+	opFlags := {};
 	COPY("         ", buffer);
 	ReadOperator(r, buffer, opFlags);
 	WHILE ~r.eot DO
