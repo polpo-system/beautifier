@@ -137,7 +137,7 @@ BEGIN
 				IF (i # 17) & (i # 35) & (i # 4) & (hashT[i].word = s.s) THEN
 					RETURN hashT[i].class
 				ELSIF (i = 35) & (s.nextCh = LF) & (s.s = "VAR") THEN
-					RETURN IBK
+					RETURN SK 	(* as CONST: inside a section it is IBK, at the start it opens one *)
 				ELSIF (i = 4) & (s.s = "BEGIN") THEN
 					IF section THEN RETURN IBK ELSE RETURN IK END
 				ELSIF (i = 17) THEN
@@ -551,7 +551,7 @@ BEGIN
 	Init(hashT[24], "ELSIF", IBK);
 	Init(hashT[26], "IF", IK);
 	Init(hashT[29], "FOR", IK);
-	Init(hashT[35], "VAR", IBK); 															(* only if nextCh = LF *)
+	Init(hashT[35], "VAR", SK); 															(* only if nextCh = LF *)
 	Init(hashT[38], "CONST", SK);
 	Init(hashT[41], "IMPORT", SK);
 	Init(hashT[43], "WITH", IK);
