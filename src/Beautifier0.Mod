@@ -23,6 +23,21 @@ VAR
 	fC, lC: ARRAY 23 OF INTEGER;
 	hashT: ARRAY 51 OF Keyword;
 
+(* readers and scanners are opened as in Oberon V4, for which this code was written: a position beyond the end of
+	the text is its end (a reader of Texts0 opened there reads the text again from its start), and a scanner reads
+	its first character only when it scans (Texts0 reads it at once, which puts Texts.Pos one character further) *)
+PROCEDURE OpenReader (VAR r: Texts.Reader; t: Texts.Text; pos: LONGINT); 
+BEGIN
+	IF pos > t.len THEN pos := t.len END;
+	Texts.OpenReader(r, t, pos)
+END OpenReader;
+
+PROCEDURE OpenScanner (VAR s: Texts.Scanner; t: Texts.Text; pos: LONGINT); 
+BEGIN
+	IF pos > t.len THEN pos := t.len END;
+	Texts.OpenReader(s, t, pos); s.line := 0; s.class := Texts.Inval; s.nextCh := " "
+END OpenScanner;
+
 PROCEDURE Init (VAR k: Keyword; s: ARRAY OF CHAR; class: SHORTINT); 
 BEGIN
 	COPY(s, k.word);
@@ -56,7 +71,7 @@ BEGIN
 	IF s.class # Texts.Name THEN noProc := TRUE; RETURN END;
 	COPY(s.s, procName);
 	(* --- Formal parameters *)
-	Texts.OpenScanner(s, bText, Texts.Pos(s) - 1);
+	OpenScanner(s, bText, Texts.Pos(s) - 1);
 	Texts.Read(s, ch);
 	WHILE ~s.eot & (ch # ";") DO
 		IF ch = "(" THEN
@@ -76,7 +91,7 @@ VAR
 	i, j, k: INTEGER;
 BEGIN
 	bold[0] := 0X; italic[0] := 0X;
-	Texts.OpenReader(r, T, 0);
+	OpenReader(r, T, 0);
 	Texts.Read(r, ch);
 	IF (r.lib # NIL) & Texts.IsCharacterLibrary(r.lib) THEN
 		i := 0; WHILE (r.lib.name[i] # 0X) & (r.lib.name[i] # ".") DO INC(i) END;
@@ -149,22 +164,22 @@ BEGIN
 	lastLF := - 1;
 	(* --- Trace reader to position of Scanner *)
 	WHILE (Texts.Pos(r) + 1 < sPos) & ~r.eot DO
-		Texts.Read(r, ch); Texts.Read(r, ch2); IF ~r.eot THEN Texts.OpenReader(r, t, Texts.Pos(r) - 1); END;
+		Texts.Read(r, ch); Texts.Read(r, ch2); IF ~r.eot THEN OpenReader(r, t, Texts.Pos(r) - 1); END;
 		IF (ch = LF) & (ch2 # LF) & (ind > 0) THEN
 			lastLF := Texts.Pos(r);
 			sPos := sPos + ind;
 			Texts.Copy(w.buf, b);
 			Texts.Insert(t, lastLF, b);
-			Texts.OpenReader(r, t, lastLF + ind)
+			OpenReader(r, t, lastLF + ind)
 		END
 	END;
 	Texts.OpenBuf(w.buf); 										(* Flush buffer *)
-	Texts.OpenScanner(s, t, sPos);
+	OpenScanner(s, t, sPos);
 	(* --- Check if we have to move the last line one tab position to the left *)
 	IF decInd & (lastLF # - 1) THEN
 		Texts.Delete(t, lastLF, lastLF + 1);
-		Texts.OpenScanner(s, t, Texts.Pos(s) - 1);
-		Texts.OpenReader(r, t, Texts.Pos(r) - 1)
+		OpenScanner(s, t, Texts.Pos(s) - 1);
+		OpenReader(r, t, Texts.Pos(r) - 1)
 	END
 END InsertInd;
 
@@ -174,7 +189,7 @@ VAR
 BEGIN
 	(* --- Kill leading and trailing Tabs/Blanks *)
 	pos := 0;
-	Texts.OpenReader(r, bText, pos);
+	OpenReader(r, bText, pos);
 	Texts.Read(r, ch);
 	trailStart := 0;
 	WHILE (~r.eot) DO
@@ -184,7 +199,7 @@ BEGIN
 			WHILE (ch = " ") OR (ch = Tab) DO Texts.Read(r, ch) END;
 			pos := Texts.Pos(r) - 1;
 			Texts.Delete(bText, leadStart, pos);
-			Texts.OpenReader(r, bText, leadStart + 1)
+			OpenReader(r, bText, leadStart + 1)
 		ELSE
 			WHILE (ch # LF) & ~r.eot DO
 				IF (ch = " ") OR (ch = Tab) THEN
@@ -197,15 +212,15 @@ BEGIN
 			IF trailStart > - 1 THEN
 				pos := Texts.Pos(r) - 1;
 				Texts.Delete(bText, trailStart, pos);
-				Texts.OpenReader(r, bText, trailStart + 1);
+				OpenReader(r, bText, trailStart + 1);
 				trailStart := - 1
 			END
 		END
 	END;
 
 	(* --- Insert correct tabulation *)
-	Texts.OpenScanner(s, bText, 0);
-	Texts.OpenReader(r, bText, 0);
+	OpenScanner(s, bText, 0);
+	OpenReader(r, bText, 0);
 	Texts.Scan(s);
 	section := FALSE;
 	ind := 0;
@@ -234,7 +249,7 @@ VAR
 BEGIN
 	pos := 0; noExpLine := -1;
 	exp := TRUE;
-	Texts.OpenScanner(s, bText, pos);
+	OpenScanner(s, bText, pos);
 	WHILE ~s.eot DO
 		Texts.Scan(s);
 		oPos := pos;
@@ -245,7 +260,7 @@ BEGIN
 			passComments(s);
 			pos := Texts.Pos(s);
 			IF cmtFnt # NIL THEN Texts.ChangeLooks(bText, oPos - 2, pos, {0}, cmtFnt, s.col, s.voff) END;
-			Texts.OpenScanner(s, bText, pos)
+			OpenScanner(s, bText, pos)
 		ELSIF (s.class = Texts.Char) & ((s.c = "=") OR (s.c = ":")) THEN
 			noExpLine := s.line;
 		ELSIF (s.class = Texts.Char) & (s.c = ";") THEN 
@@ -259,13 +274,13 @@ BEGIN
 				IF (ch = "*") OR (ch = "-") THEN
 					Texts.Delete(bText, pos - 1, Texts.Pos(s) - 1);
 					IF expNamFnt # NIL THEN Texts.ChangeLooks(bText, oPos, pos, {0}, expNamFnt, s.col, s.voff) END;
-					Texts.OpenScanner(s, bText, pos)
+					OpenScanner(s, bText, pos)
 				ELSE  											 (* rewind *)
-					Texts.OpenScanner(s, bText, Texts.Pos(s) - 1)
+					OpenScanner(s, bText, Texts.Pos(s) - 1)
 				END
 			ELSIF exp & (noExpLine # s.line) & ((s.nextCh = "*") OR (s.nextCh = "-")) THEN		(* "regular" exported name *)
 				IF expNamFnt # NIL THEN Texts.ChangeLooks(bText, oPos - 1, pos, {0}, expNamFnt, s.col, s.voff) END;
-				Texts.OpenScanner(s, bText, pos)
+				OpenScanner(s, bText, pos)
 			END
 		END
 	END
@@ -276,7 +291,7 @@ PROCEDURE RemSemicolons (bText: Texts.Text);
 	i: INTEGER;
 BEGIN
 	lastSC := - 1; eCount := 0;
-	Texts.OpenScanner(s, bText, 0);
+	OpenScanner(s, bText, 0);
 	Texts.Scan(s);
 	WHILE ~s.eot DO
 		IF (s.class = Texts.Char) THEN
@@ -295,7 +310,7 @@ BEGIN
 			IF (lastSC # - 1) & (eCount > 0) & ((s.s = "END") OR (s.s = "ELSE") OR (s.s = "ELSIF") OR (s.s = "UNTIL")) THEN
 				pos := Texts.Pos(s);
 				Texts.Delete(bText, lastSC - 1, lastSC);
-				Texts.OpenScanner(s, bText, pos - 1)
+				OpenScanner(s, bText, pos - 1)
 			END;
 			IF (s.s = "IF") OR (s.s = "WHILE") OR (s.s = "FOR") OR (s.s = "RECORD") OR (s.s = "WITH") OR (s.s = "LOOP") OR (s.s = "CASE") THEN
 				INC(eCount)
@@ -377,13 +392,13 @@ PROCEDURE InsertSpace (VAR r: Texts.Reader; bText: Texts.Text; pos: LONGINT);
 BEGIN
 	Texts.Write(w, " ");
 	Texts.Insert(bText, pos, w.buf);
-	Texts.OpenReader(r, bText, pos)
+	OpenReader(r, bText, pos)
 END InsertSpace; 
 
 PROCEDURE SpaceOperators (bText: Texts.Text); 
 	VAR r: Texts.Reader; opFlags: SET; buffer: ARRAY 10 OF CHAR; ch: CHAR; pos: LONGINT;
 BEGIN
-	Texts.OpenReader(r, bText, 0);
+	OpenReader(r, bText, 0);
 	COPY("         ", buffer);
 	ReadOperator(r, buffer, opFlags);
 	WHILE ~r.eot DO
@@ -406,27 +421,27 @@ END SpaceOperators;
 PROCEDURE SpaceFormParms (bText: Texts.Text); 
 	VAR s: Texts.Scanner; r: Texts.Reader; ch: CHAR;
 BEGIN
-	Texts.OpenScanner(s, bText, 0);
+	OpenScanner(s, bText, 0);
 	Texts.Scan(s);
 	WHILE ~s.eot DO
 		IF (s.class = Texts.Name) & (s.s = "PROCEDURE") THEN
-			Texts.OpenReader(r, bText, Texts.Pos(s) - 1);
+			OpenReader(r, bText, Texts.Pos(s) - 1);
 			Texts.Read(r, ch);
 			(* --- Search through the Procedure Heading *)
 			WHILE ~r.eot & (ch # ";") DO
 				IF (ch = "(") THEN
 					(* --- Parameterlist found *)
-					Texts.OpenReader(r, bText, Texts.Pos(r) - 2);
+					OpenReader(r, bText, Texts.Pos(r) - 2);
 					Texts.Read(r, ch);
 					IF ch # " " THEN
 						(* --- Insert space *)
 						Texts.Write(w, ' ');
 						Texts.Insert(bText, Texts.Pos(r) , w.buf);
-						Texts.OpenReader(r, bText, Texts.Pos(r))
+						OpenReader(r, bText, Texts.Pos(r))
 					END;
 					(* --- Search for end of parameterlist *)
 					WHILE ~r.eot & (ch # ")") DO Texts.Read(r, ch) END;
-					Texts.OpenScanner(s, bText, Texts.Pos(s))
+					OpenScanner(s, bText, Texts.Pos(s))
 				END;
 				Texts.Read(r, ch)
 			END
@@ -439,7 +454,7 @@ PROCEDURE RemSpaces (bText: Texts.Text);
 	VAR r: Texts.Reader; linStart: BOOLEAN; ch, ech: CHAR; start, end: LONGINT;
 BEGIN
 	linStart := TRUE;
-	Texts.OpenReader(r, bText, 0);
+	OpenReader(r, bText, 0);
 	Texts.Read(r, ch);
 	WHILE ~r.eot DO
 		IF ch = LF THEN
@@ -464,7 +479,7 @@ BEGIN
 			IF (end - start) > 1THEN
 				Texts.Delete(bText, start, end - 1)
 			END;
-			Texts.OpenReader(r, bText, start)
+			OpenReader(r, bText, start)
 		END;
 		Texts.Read(r, ch)
 	END
