@@ -107,7 +107,7 @@ PROCEDURE SpaceOps*;
 BEGIN Do(SpacesOp, "SpaceOps")
 END SpaceOps;
 
-(** Format, RemoveSemicolons and SpaceOps *)
+(** Format, RemoveSemicolons and the blanks SpaceOps adds; runs of blanks stay *)
 PROCEDURE Beautify*;
 BEGIN Do(AllOp, "Beautify")
 END Beautify;

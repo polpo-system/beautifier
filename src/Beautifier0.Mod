@@ -510,7 +510,7 @@ BEGIN
 	RemSpaces(T)
 END SpaceOps;
 
-(** Format, RemoveSemicolons and SpaceOps *)
+(** Format, RemoveSemicolons and the blanks SpaceOps adds; runs of blanks stay, as in the original *)
 PROCEDURE Beautify* (T: Texts.Text; bold, italic: Objects.Library); 
 BEGIN
 	ChangeFont(T, bold, italic);

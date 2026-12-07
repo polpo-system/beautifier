@@ -63,7 +63,7 @@ PROCEDURE SpaceOps*;
 BEGIN Do(SpacesOp, "SpaceOps")
 END SpaceOps;
 
-(** beautifier.Beautify name...: Format, RemoveSemicolons and SpaceOps *)
+(** beautifier.Beautify name...: Format, RemoveSemicolons and the blanks SpaceOps adds; runs of blanks stay *)
 PROCEDURE Beautify*;
 BEGIN Do(AllOp, "Beautify")
 END Beautify;
@@ -78,7 +78,8 @@ BEGIN
 	Out.String("  beautifier.RemoveSemicolons name...  semicolons before END, ELSE, ELSIF and UNTIL removed"); Out.Ln;
 	Out.String("  beautifier.SpaceOps name...          blanks around operators and before formal parameter"); Out.Ln;
 	Out.String("                                       lists, runs of blanks inside lines removed"); Out.Ln;
-	Out.String("  beautifier.Beautify name...          Format, RemoveSemicolons and SpaceOps"); Out.Ln;
+	Out.String("  beautifier.Beautify name...          Format, RemoveSemicolons and the blanks SpaceOps adds;"); Out.Ln;
+	Out.String("                                       runs of blanks stay"); Out.Ln;
 	Out.Ln;
 	Out.String("Each file is written back in place, the old one is kept as name.Bak; a plain-text file stays"); Out.Ln;
 	Out.String("plain text. Give it sources that compile: the commands follow the keywords and do not parse."); Out.Ln;
